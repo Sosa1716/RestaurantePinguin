@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "66783546761",
+    "project_id": "tvstream-46fda",
+    "storage_bucket": "tvstream-46fda.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:66783546761:android:799e0d80707d52f8a92558",
+        "android_client_info": {
+          "package_name": "com.antojeriapinguin.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "66783546761-e6st0gdm47lhirpkfjtkbjrvg9aafjaj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAiFhySOYo4HVkoVfJ4hCQJc9Ux0s9K2JY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "66783546761-e6st0gdm47lhirpkfjtkbjrvg9aafjaj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

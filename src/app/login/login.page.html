@@ -1,0 +1,114 @@
+<ion-content class="login-page" [fullscreen]="true">
+  <div class="login-surface">
+
+    <!-- Ambient brand glow -->
+    <div class="ambient-glow"></div>
+    <div class="ambient-glow secondary"></div>
+
+    <div class="login-sheet">
+
+      <!-- Brand identity with official logo -->
+      <div class="brand-region">
+        <div class="brand-logo-wrap">
+          <img src="assets/logo-pinguin.jpg" alt="Antojería Pingüin" class="brand-logo-img" />
+        </div>
+        <h1 class="display-title">Antojería Pingüin</h1>
+        <p class="display-caption">Comandero Digital · Buen Provecho</p>
+      </div>
+
+      <!-- Quick role selector -->
+      <div class="role-selector" role="group" aria-label="Acceso rápido por rol">
+        <button type="button" class="role-pill-btn" [class.active]="selectedRole === 'mesero'"
+          (click)="seleccionarRol('mesero')">
+          <ion-icon name="people-outline"></ion-icon>
+          <span>Mesero</span>
+        </button>
+        <button type="button" class="role-pill-btn admin-pill" [class.active]="selectedRole === 'admin'"
+          (click)="seleccionarRol('admin')">
+          <ion-icon name="shield-checkmark-outline"></ion-icon>
+          <span>Admin</span>
+        </button>
+      </div>
+
+      <!-- Error — inline, not modal -->
+      <div *ngIf="errorMessage" class="inline-error" role="alert">
+        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+        <span>{{ errorMessage }}</span>
+      </div>
+
+      <!-- Form fields -->
+      <div class="field">
+        <label for="login-email">Correo electrónico</label>
+        <div class="field-track">
+          <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
+          <input id="login-email" type="email" [(ngModel)]="email" placeholder="correo@restaurante.com"
+            autocomplete="email" inputmode="email" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="login-password">Contraseña</label>
+        <div class="field-track">
+          <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+          <input id="login-password" type="password" [(ngModel)]="password" placeholder="••••••••"
+            autocomplete="current-password" />
+        </div>
+      </div>
+
+      <!-- Primary CTA -->
+      <button class="cta-button" [disabled]="loadingLogin" (click)="iniciarSesion()">
+        <span *ngIf="!loadingLogin">Iniciar Sesión</span>
+        <span *ngIf="loadingLogin" class="cta-loading">
+          <span class="spinner"></span>
+          Conectando…
+        </span>
+      </button>
+
+      <!-- PWA install prompt 
+      <button
+        *ngIf="pwaService.canInstall && !pwaService.isInstalledPwa"
+        class="pwa-prompt"
+        (click)="pwaService.promptInstall()"
+      >
+        <div class="pwa-icon-wrap">
+          <ion-icon name="download-outline"></ion-icon>
+        </div>
+        <div class="pwa-label">
+          <span class="pwa-title">Instalar en tu celular</span>
+          <span class="pwa-sub">Accede sin abrir el navegador</span>
+        </div>
+        <ion-icon name="chevron-forward" class="pwa-chevron"></ion-icon>
+      </button> 
+
+      Server config 
+      <div class="server-section">
+        <button
+          class="server-toggle"
+          type="button"
+          (click)="showServerConfig = !showServerConfig"
+        >
+          <ion-icon [name]="showServerConfig ? 'chevron-up-outline' : 'settings-outline'"></ion-icon>
+          <span>{{ showServerConfig ? 'Ocultar configuración' : 'Servidor: ' + apiUrl }}</span>
+        </button>
+
+        <div *ngIf="showServerConfig" class="server-panel">
+          <label class="server-label">URL del backend</label>
+          <input
+            type="url"
+            class="server-input"
+            [(ngModel)]="apiUrl"
+            placeholder="https://el-pinguin-api.onrender.com"
+          />
+          <div class="server-actions">
+            <button class="action-btn primary" (click)="guardarApiUrl()">Guardar</button>
+            <button class="action-btn secondary" (click)="probarConexion()">Probar conexión</button>
+          </div>
+          <p class="server-hint">
+            Si el servidor gratuito de Render está suspendido, puede tardar ~30 s en despertar.
+          </p>
+        </div>
+      </div> -->
+
+    </div>
+  </div>
+</ion-content>

@@ -1,0 +1,150 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start" class="ion-padding-start">
+      <img src="assets/logo-pinguin.jpg" alt="Pingüin" class="header-brand-logo" />
+    </ion-buttons>
+    <ion-title>Ajustes y Cobro</ion-title>
+    <ion-buttons slot="end">
+      <div class="status-badge" [ngClass]="isConnected ? 'connected' : 'disconnected'">
+        <span class="dot-pulse"></span>
+        <span>{{ isConnected ? 'En línea' : 'Sin conexión' }}</span>
+      </div>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="cobro-container">
+    <!-- Tarjeta de Perfil / Mesero con logo de Antojería Pingüin -->
+    <div class="glass-card profile-card">
+      <div class="profile-avatar-ring">
+        <img src="assets/logo-pinguin.jpg" alt="Antojería Pingüin" class="profile-logo-img" />
+      </div>
+      <h2 class="profile-name">{{ currentUser?.nombre || 'Mesero Activo' }}</h2>
+      <p class="profile-email">{{ currentUser?.email || 'mesero@restaurante.com' }}</p>
+      <div class="role-pill">
+        <ion-icon name="shield-checkmark"></ion-icon>
+        <span>{{ currentUser?.rol || 'Mesero' }}</span>
+      </div>
+    </div>
+
+    <!-- Tarjeta de Cobro Rápido / Cerrar Mesa -->
+    <div class="glass-card">
+      <div class="card-header-row">
+        <div>
+          <h3 class="card-title">Cobro de Cuenta</h3>
+          <p class="card-subtitle">Suma todas las comandas de la mesa y la libera</p>
+        </div>
+        <span class="total-badge">Total Mesa</span>
+      </div>
+
+      <ion-item lines="none" class="custom-input">
+        <ion-icon name="restaurant-outline" slot="start" color="primary"></ion-icon>
+        <ion-select
+          label="Mesa a cobrar"
+          label-placement="stacked"
+          placeholder="Seleccionar mesa ocupada"
+          [ngModel]="selectedMesaId"
+          (ngModelChange)="onMesaCobroChange($event)"
+          interface="action-sheet"
+        >
+          <ion-select-option *ngFor="let m of mesasOcupadas" [value]="m.id">
+            Mesa #{{ m.numero }} (Cap. {{ m.capacidad }}) {{ getMeseroEtiquetaSelect(m.id) }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <!-- Detalle de la cuenta -->
+      <div *ngIf="ordenesDeMesa.length > 0" class="receipt-box">
+        <div class="receipt-header">
+          <div>
+            <span class="receipt-mesa">Mesa #{{ getMesaNumero() }}</span>
+            <span class="receipt-count">
+              {{ ordenesDeMesa.length }} {{ ordenesDeMesa.length === 1 ? 'comanda' : 'comandas' }}
+            </span>
+          </div>
+          <span class="receipt-status" [ngClass]="todasEntregadas ? 'ready' : 'pending'">
+            {{ todasEntregadas ? 'Lista para cobro' : 'En cocina' }}
+          </span>
+        </div>
+
+        <div *ngFor="let ord of ordenesDeMesa; let i = index" class="orden-block">
+          <div class="orden-block-top">
+            <div class="orden-block-left">
+              <span class="orden-num tabular-nums">Orden #{{ ord.id }}</span>
+              <span *ngIf="i > 0" class="orden-extra">Adicional #{{ i }}</span>
+            </div>
+            <div class="orden-block-right">
+              <span class="orden-state" [class.done]="ord.estado === 'entregado'">
+                {{ ord.estado }}
+              </span>
+              <span class="orden-subtotal tabular-nums">${{ (+ord.total).toFixed(2) }}</span>
+            </div>
+          </div>
+
+          <div class="orden-items">
+            <div *ngFor="let d of ord.detalles" class="orden-item-line">
+              <span>{{ d.cantidad }}× {{ d.platillo?.nombre || 'Platillo' }}</span>
+              <span class="tabular-nums">${{ (+d.precio * d.cantidad).toFixed(2) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="receipt-total-row">
+          <div>
+            <div class="total-label">Total de la Mesa</div>
+            <div class="total-sub">Suma de {{ ordenesDeMesa.length }} comanda(s)</div>
+          </div>
+          <span class="total-amount tabular-nums">${{ totalMesa.toFixed(2) }}</span>
+        </div>
+
+        <div class="payment-segment">
+          <ion-segment [(ngModel)]="metodoPago" mode="ios">
+            <ion-segment-button value="efectivo">
+              <ion-label>Efectivo</ion-label>
+            </ion-segment-button>
+            <ion-segment-button value="tarjeta">
+              <ion-label>Tarjeta</ion-label>
+            </ion-segment-button>
+          </ion-segment>
+        </div>
+
+        <div *ngIf="!puedeCobrarMesa" class="ownership-warning">
+          <ion-icon name="lock-closed-outline"></ion-icon>
+          <span>
+            Mesa atendida por <strong>{{ meseroAsignadoNombre }}</strong>. Solo quien tomó la orden puede realizar el cobro.
+          </span>
+        </div>
+
+        <div *ngIf="!todasEntregadas && puedeCobrarMesa" class="pending-warning">
+          <p>Hay comandas aún en preparación en cocina.</p>
+          <button type="button" class="mark-delivered-btn" (click)="marcarComoEntregadoRapido()">
+            <ion-icon name="checkmark-done-outline"></ion-icon>
+            <span>Marcar todas como entregadas</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="pay-btn"
+          [disabled]="loadingCobro || !puedeCobrarMesa"
+          (click)="procesarCobro()"
+        >
+          <ion-icon [name]="puedeCobrarMesa ? 'checkmark-circle-outline' : 'lock-closed-outline'"></ion-icon>
+          <span>
+            {{ puedeCobrarMesa ? 'Cobrar Cuenta Total ($' + totalMesa.toFixed(2) + ')' : 'Solo ' + meseroAsignadoNombre + ' puede cobrar' }}
+          </span>
+        </button>
+      </div>
+
+      <div *ngIf="ordenesDeMesa.length === 0 && selectedMesaId" class="empty-cobro">
+        No hay comandas activas pendientes de pago para esta mesa.
+      </div>
+    </div>
+
+    <button type="button" class="logout-btn" (click)="confirmarCerrarSesion()">
+      <ion-icon name="log-out-outline"></ion-icon>
+      <span>Cerrar Sesión</span>
+    </button>
+  </div>
+</ion-content>

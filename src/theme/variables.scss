@@ -1,0 +1,94 @@
+// Ionic Variables and Theming
+// Antojería Pingüin — Clean Light Modern Brand System
+// Palette: #EBD140 (Gold) · #C24840 (Terracotta) · #2879A8 (Ocean Blue) · #2E3C43 (Slate)
+
+:root {
+  --ion-font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+
+  /** Brand Tokens **/
+  --brand-yellow: #EBD140;
+  --brand-yellow-rgb: 235, 209, 64;
+  --brand-red: #C24840;
+  --brand-red-rgb: 194, 72, 64;
+  --brand-blue: #2879A8;
+  --brand-blue-rgb: 40, 121, 168;
+  --brand-slate: #2E3C43;
+  --brand-slate-rgb: 46, 60, 67;
+
+  /** Primary: #EBD140 **/
+  --ion-color-primary: #EBD140;
+  --ion-color-primary-rgb: 235, 209, 64;
+  --ion-color-primary-contrast: #2E3C43;
+  --ion-color-primary-contrast-rgb: 46, 60, 67;
+  --ion-color-primary-shade: #CFB838;
+  --ion-color-primary-tint: #EDD653;
+
+  /** Secondary: #2879A8 **/
+  --ion-color-secondary: #2879A8;
+  --ion-color-secondary-rgb: 40, 121, 168;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #236A94;
+  --ion-color-secondary-tint: #3E86B1;
+
+  /** Success: Clean Emerald **/
+  --ion-color-success: #229A5C;
+  --ion-color-success-rgb: 34, 154, 92;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #1E8751;
+  --ion-color-success-tint: #38A46C;
+
+  /** Warning: #EBD140 **/
+  --ion-color-warning: #EBD140;
+  --ion-color-warning-rgb: 235, 209, 64;
+  --ion-color-warning-contrast: #2E3C43;
+  --ion-color-warning-contrast-rgb: 46, 60, 67;
+  --ion-color-warning-shade: #CFB838;
+  --ion-color-warning-tint: #EDD653;
+
+  /** Danger: #C24840 **/
+  --ion-color-danger: #C24840;
+  --ion-color-danger-rgb: 194, 72, 64;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #AB3F38;
+  --ion-color-danger-tint: #C85A53;
+
+  /** Clean Light Surface Hierarchy **/
+  --ion-background-color: #F4F6F8;
+  --ion-background-color-rgb: 244, 246, 248;
+  --ion-text-color: #2E3C43;
+  --ion-text-color-rgb: 46, 60, 67;
+
+  --surface-0: #F4F6F8;
+  --surface-1: #FFFFFF;
+  --surface-2: #FFFFFF;
+  --surface-3: #F0F3F5;
+  --surface-elevated: #FFFFFF;
+
+  --glass-border: #E5E9EE;
+  --glass-highlight: #FFFFFF;
+  --glass-shadow: 0 2px 12px rgba(46, 60, 67, 0.06);
+
+  --text-primary: #2E3C43;
+  --text-secondary: #5D6E77;
+  --text-tertiary: #8A99A2;
+
+  /** Apple Spring Motion Curves **/
+  --spring-default: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /** Clean Crisp Chrome **/
+  --ion-toolbar-background: #FFFFFF;
+  --ion-toolbar-color: #2E3C43;
+  --ion-toolbar-border-color: #E5E9EE;
+
+  --ion-tab-bar-background: #FFFFFF;
+  --ion-tab-bar-color: #8A99A2;
+  --ion-tab-bar-color-selected: #2E3C43;
+  --ion-tab-bar-border-color: #E5E9EE;
+
+  --ion-card-background: #FFFFFF;
+  --ion-item-background: transparent;
+}

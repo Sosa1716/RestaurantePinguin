@@ -1,0 +1,295 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="cargarDatos(true)">
+        <ion-icon name="refresh-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>
+      <span class="header-brand-wrap">
+        <img src="assets/logo-pinguin.jpg" alt="Pingüin" class="header-brand-logo" />
+        <span>Panel Admin</span>
+      </span>
+    </ion-title>
+    <ion-buttons slot="end">
+      <button type="button" class="waiter-switch-btn" (click)="irAVistaMesero()">
+        <ion-icon name="people-outline"></ion-icon>
+        <span>Mesero</span>
+      </button>
+      <ion-button (click)="confirmarCerrarSesion()">
+        <ion-icon name="log-out-outline" slot="icon-only" color="danger"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <!-- Barra de estado en vivo -->
+  <div class="sync-bar">
+    <div class="live-pill">
+      <span class="pulse"></span>
+      <span>En vivo</span>
+    </div>
+    <span class="sync-time">{{ ultimoSync ? 'Sync: ' + ultimoSync : 'Conectando…' }}</span>
+    <span class="user-chip">{{ currentUser?.nombre }}</span>
+  </div>
+
+  <!-- Navegación interna -->
+  <div class="nav-tabs">
+    <button class="nav-tab" [class.active]="vistaActual === 'resumen'" (click)="vistaActual = 'resumen'">
+      <ion-icon name="stats-chart-outline"></ion-icon> Resumen
+    </button>
+    <button class="nav-tab" [class.active]="vistaActual === 'mesas'" (click)="vistaActual = 'mesas'">
+      <ion-icon name="grid-outline"></ion-icon> Mesas
+    </button>
+    <button class="nav-tab" [class.active]="vistaActual === 'ordenes'" (click)="vistaActual = 'ordenes'">
+      <ion-icon name="flame-outline"></ion-icon> Órdenes
+      <span *ngIf="ordenesActivas.length > 0" class="nav-badge tabular-nums">{{ ordenesActivas.length }}</span>
+    </button>
+    <button class="nav-tab" [class.active]="vistaActual === 'ventas'" (click)="vistaActual = 'ventas'">
+      <ion-icon name="cash-outline"></ion-icon> Ventas
+    </button>
+  </div>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="cargarDatos(true); $event.target.complete()">
+    <ion-refresher-content pullingText="Actualizar datos..." refreshingSpinner="bubbles"></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- SKELETON LOADER -->
+  <div *ngIf="loading" class="skeleton-wrap">
+    <div *ngFor="let i of [1,2,3,4]" class="skeleton-stat">
+      <ion-skeleton-text [animated]="true" style="height: 76px; border-radius: 18px;"></ion-skeleton-text>
+    </div>
+  </div>
+
+  <!-- ============ VISTA: RESUMEN ============ -->
+  <div *ngIf="!loading && vistaActual === 'resumen'" class="admin-content">
+
+    <div class="kpi-grid">
+      <div class="kpi-card verde">
+        <div class="kpi-icon-wrap">
+          <ion-icon name="checkmark-circle-outline"></ion-icon>
+        </div>
+        <div class="kpi-data">
+          <span class="kpi-value tabular-nums">{{ mesasDisponibles.length }}</span>
+          <span class="kpi-label">Mesas Libres</span>
+        </div>
+      </div>
+      <div class="kpi-card rojo">
+        <div class="kpi-icon-wrap">
+          <ion-icon name="people-outline"></ion-icon>
+        </div>
+        <div class="kpi-data">
+          <span class="kpi-value tabular-nums">{{ mesasOcupadas.length }}</span>
+          <span class="kpi-label">Ocupadas</span>
+        </div>
+      </div>
+      <div class="kpi-card naranja">
+        <div class="kpi-icon-wrap">
+          <ion-icon name="flame-outline"></ion-icon>
+        </div>
+        <div class="kpi-data">
+          <span class="kpi-value tabular-nums">{{ ordenesActivas.length }}</span>
+          <span class="kpi-label">En Cocina</span>
+        </div>
+      </div>
+      <div class="kpi-card azul">
+        <div class="kpi-icon-wrap">
+          <ion-icon name="receipt-outline"></ion-icon>
+        </div>
+        <div class="kpi-data">
+          <span class="kpi-value tabular-nums">{{ ordenesEntregadas.length }}</span>
+          <span class="kpi-label">Entregadas</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ocupación del salón -->
+    <div class="section-card">
+      <div class="section-title">
+        <ion-icon name="business-outline" color="primary"></ion-icon>
+        <span>Ocupación del Salón</span>
+      </div>
+      <div class="ocupacion-bar-wrap">
+        <div class="ocupacion-bar">
+          <div class="ocupacion-fill" [style.width]="porcentajeOcupacion + '%'"></div>
+        </div>
+        <span class="ocupacion-pct tabular-nums">{{ porcentajeOcupacion }}%</span>
+      </div>
+      <div class="ocupacion-detalle">
+        <span>{{ mesasOcupadas.length }} de {{ mesas.length }} mesas ocupadas</span>
+      </div>
+    </div>
+
+    <!-- Ventas del día -->
+    <div class="section-card ventas-card">
+      <div class="section-title">
+        <ion-icon name="trending-up-outline" color="secondary"></ion-icon>
+        <span>Ventas del Día</span>
+      </div>
+      <div class="ventas-total tabular-nums">${{ ventasDelDia.toFixed(2) }}</div>
+      <div class="ventas-sub">
+        <span>{{ ordenesEntregadas.length }} comandas cobradas</span>
+        <span class="tabular-nums">Ticket prom. ${{ ticketPromedio.toFixed(2) }}</span>
+      </div>
+    </div>
+
+    <!-- Alertas rápidas -->
+    <div *ngIf="ordenesListas.length > 0" class="alerta-card">
+      <ion-icon name="notifications-outline"></ion-icon>
+      <div>
+        <strong>{{ ordenesListas.length }} orden(es) lista(s) para servir</strong>
+        <p>Revisa cocina para entregarlas a las mesas.</p>
+      </div>
+      <button type="button" class="alerta-btn" (click)="vistaActual = 'ordenes'">
+        Ver
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ============ VISTA: MESAS ============ -->
+  <div *ngIf="!loading && vistaActual === 'mesas'" class="admin-content">
+    <div class="mesas-admin-grid">
+      <div
+        *ngFor="let m of mesas"
+        class="mesa-admin-card"
+        [ngClass]="m.estado"
+      >
+        <div class="mesa-admin-top">
+          <span class="mesa-admin-num">Mesa {{ m.numero }}</span>
+          <span class="estado-chip" [ngClass]="m.estado">{{ m.estado === 'disponible' ? 'Libre' : 'Ocupada' }}</span>
+        </div>
+        <div class="mesa-admin-info">
+          <ion-icon name="person-outline"></ion-icon>
+          <span>{{ m.capacidad }} personas</span>
+        </div>
+        <div class="mesa-admin-status">
+          <ion-icon
+            [name]="m.estado === 'disponible' ? 'checkmark-circle' : 'people'"
+            [color]="m.estado === 'disponible' ? 'secondary' : 'danger'"
+          ></ion-icon>
+          {{ m.estado === 'disponible' ? 'Lista' : 'En servicio' }}
+        </div>
+      </div>
+    </div>
+    <div *ngIf="mesas.length === 0" class="empty-admin">
+      <ion-icon name="grid-outline"></ion-icon>
+      <p>No hay mesas registradas</p>
+    </div>
+  </div>
+
+  <!-- ============ VISTA: ÓRDENES ============ -->
+  <div *ngIf="!loading && vistaActual === 'ordenes'" class="admin-content">
+    <div *ngFor="let o of ordenes" class="orden-admin-card" [ngClass]="o.estado">
+      <div class="orden-admin-header">
+        <div class="orden-id-group">
+          <span class="orden-id tabular-nums">#{{ o.id }}</span>
+          <span class="mesa-tag">Mesa {{ o.mesa?.numero }}</span>
+        </div>
+        <span class="estado-pill" [ngClass]="o.estado">
+          <span *ngIf="o.estado === 'pendiente'">Pendiente</span>
+          <span *ngIf="o.estado === 'preparando'">Preparando</span>
+          <span *ngIf="o.estado === 'listo'">Listo</span>
+          <span *ngIf="o.estado === 'entregado'">Entregado</span>
+          <span *ngIf="o.estado === 'cancelada'">Cancelada</span>
+        </span>
+      </div>
+
+      <div class="orden-items-mini">
+        <div *ngFor="let d of o.detalles" class="orden-item-row">
+          <span>{{ d.cantidad }}× {{ d.platillo?.nombre || 'Platillo' }}</span>
+          <span class="tabular-nums">${{ (+d.precio * d.cantidad).toFixed(2) }}</span>
+        </div>
+      </div>
+
+      <div class="orden-admin-footer">
+        <span class="orden-total">Total: <strong class="tabular-nums">${{ (+o.total).toFixed(2) }}</strong></span>
+        <span class="orden-waiter">{{ o.user?.nombre || 'Mesero' }}</span>
+      </div>
+
+      <div *ngIf="o.estado !== 'entregado' && o.estado !== 'cancelada'" class="admin-actions">
+        <ion-button
+          *ngIf="o.estado === 'pendiente'"
+          size="small" fill="solid" color="primary"
+          (click)="cambiarEstadoOrden(o, 'preparando')">
+          Preparando
+        </ion-button>
+        <ion-button
+          *ngIf="o.estado === 'preparando'"
+          size="small" fill="solid" color="success"
+          (click)="cambiarEstadoOrden(o, 'listo')">
+          Marcar Listo
+        </ion-button>
+        <ion-button
+          *ngIf="o.estado === 'listo'"
+          size="small" fill="solid" color="secondary"
+          (click)="cambiarEstadoOrden(o, 'entregado')">
+          Entregado
+        </ion-button>
+        <ion-button
+          size="small" fill="outline" color="danger"
+          (click)="cambiarEstadoOrden(o, 'cancelada')">
+          Cancelar
+        </ion-button>
+      </div>
+    </div>
+
+    <div *ngIf="ordenes.length === 0" class="empty-admin">
+      <ion-icon name="restaurant-outline"></ion-icon>
+      <p>No hay órdenes registradas</p>
+    </div>
+  </div>
+
+  <!-- ============ VISTA: VENTAS ============ -->
+  <div *ngIf="!loading && vistaActual === 'ventas'" class="admin-content">
+
+    <div class="ventas-hero">
+      <div class="ventas-hero-label">Recaudación del Día</div>
+      <div class="ventas-hero-amount tabular-nums">${{ ventasDelDia.toFixed(2) }}</div>
+      <div class="ventas-hero-sub">{{ ordenesEntregadas.length }} comandas · Ticket prom. ${{ ticketPromedio.toFixed(2) }}</div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">
+        <ion-icon name="receipt-outline" color="primary"></ion-icon>
+        <span>Órdenes Cobradas</span>
+      </div>
+
+      <div *ngIf="ordenesEntregadas.length === 0" class="empty-ventas">
+        Aún no hay ventas registradas hoy.
+      </div>
+
+      <div *ngFor="let o of ordenesEntregadas" class="venta-row">
+        <div class="venta-row-left">
+          <span class="venta-orden tabular-nums">#{{ o.id }}</span>
+          <span class="venta-mesa">Mesa {{ o.mesa?.numero }}</span>
+        </div>
+        <div class="venta-row-right">
+          <span class="venta-monto tabular-nums">${{ (+o.total).toFixed(2) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">
+        <ion-icon name="time-outline" color="danger"></ion-icon>
+        <span>Pendientes de Cobro</span>
+      </div>
+      <div *ngIf="ordenesActivas.length === 0" class="empty-ventas">
+        No hay órdenes pendientes de cobro.
+      </div>
+      <div *ngFor="let o of ordenesActivas" class="venta-row pendiente">
+        <div class="venta-row-left">
+          <span class="venta-orden tabular-nums">#{{ o.id }}</span>
+          <span class="venta-mesa">Mesa {{ o.mesa?.numero }}</span>
+          <span class="venta-state-pill" [class.ready]="o.estado === 'listo'">{{ o.estado }}</span>
+        </div>
+        <div class="venta-row-right">
+          <span class="venta-monto pendiente tabular-nums">${{ (+o.total).toFixed(2) }}</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</ion-content>

@@ -1,0 +1,299 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start" class="ion-padding-start">
+      <img src="assets/logo-pinguin.jpg" alt="Pingüin" class="header-brand-logo" />
+    </ion-buttons>
+    <ion-title>Comandero</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cargarDatos()">
+        <ion-icon name="refresh-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <!-- Banner de Mesa Seleccionada + Personas -->
+  <div class="mesa-banner">
+    <div class="mesa-info">
+      <div class="mesa-badge">
+        {{ mesaSeleccionada ? 'Mesa #' + mesaSeleccionada.numero : 'Sin Mesa' }}
+      </div>
+      <div class="mesa-details">
+        <span class="title">
+          {{ mesaSeleccionada ? 'Mesa ' + mesaSeleccionada.numero + ' · ' + totalComensales + (totalComensales === 1 ? ' persona' : ' personas') : 'Selecciona Mesa' }}
+        </span>
+        <span class="subtitle">
+          {{ mesaSeleccionada ? ('Capacidad: ' + mesaSeleccionada.capacidad + ' · ' + mesaSeleccionada.estado) : 'Toca elegir para asignar mesa' }}
+        </span>
+        <span *ngIf="mesaSeleccionada && totalMesaPrevia > 0" class="prev-consumption tabular-nums">
+          Previo: ${{ totalMesaPrevia.toFixed(2) }} ({{ ordenesMesaPrevias.length }} ord.)
+        </span>
+      </div>
+    </div>
+
+    <div class="mesa-banner-actions">
+      <button *ngIf="mesaSeleccionada" class="guests-btn" type="button" (click)="cambiarPersonasPrompt()" title="Cambiar cantidad de personas">
+        <ion-icon name="people-outline"></ion-icon>
+        <span class="tabular-nums">{{ totalComensales }}</span>
+      </button>
+      <button class="change-mesa-btn" type="button" (click)="cambiarMesaPrompt()">
+        <ion-icon name="swap-horizontal-outline"></ion-icon>
+        <span>{{ mesaSeleccionada ? 'Mesa' : 'Elegir' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Selector por Persona (Comensales) -->
+  <div *ngIf="mesaSeleccionada" class="guests-bar">
+    <button
+      *ngFor="let num of listaComensales"
+      type="button"
+      class="guest-pill"
+      [class.active]="comensalActivo === num"
+      (click)="seleccionarComensal(num)"
+    >
+      <ion-icon name="person-outline"></ion-icon>
+      <span>Persona {{ num }}</span>
+      <span *ngIf="cartService.getItemCountPorComensal(num) > 0" class="guest-count tabular-nums">
+        {{ cartService.getItemCountPorComensal(num) }}
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="guest-add-btn"
+      (click)="agregarOtroComensal()"
+      aria-label="Agregar persona"
+    >
+      <ion-icon name="add-outline"></ion-icon>
+    </button>
+  </div>
+
+  <!-- Barra de Búsqueda -->
+  <div class="search-box">
+    <ion-searchbar
+      [(ngModel)]="searchTerm"
+      placeholder="Buscar platillo o bebida..."
+      mode="ios"
+      show-clear-button="focus"
+    ></ion-searchbar>
+  </div>
+
+  <!-- Barra horizontal de categorías -->
+  <div class="categories-bar">
+    <button
+      type="button"
+      class="cat-pill"
+      [class.active]="categoriaSeleccionadaId === 'todas'"
+      (click)="seleccionarCategoria('todas')"
+    >
+      Todos ({{ platillos.length }})
+    </button>
+    <button
+      type="button"
+      *ngFor="let cat of categorias"
+      class="cat-pill"
+      [class.active]="categoriaSeleccionadaId === cat.id"
+      (click)="seleccionarCategoria(cat.id)"
+    >
+      {{ cat.nombre }}
+    </button>
+  </div>
+</ion-header>
+
+<ion-content>
+  <div *ngIf="loadingMenu" class="loading-menu">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p>Cargando catálogo del menú…</p>
+  </div>
+
+  <!-- Error de conexión en Comandero -->
+  <div *ngIf="errorMessage && !loadingMenu" class="empty-search">
+    <ion-icon name="cloud-offline-outline" color="danger"></ion-icon>
+    <p>{{ errorMessage }}</p>
+    <button type="button" class="change-mesa-btn" style="margin-top: 12px;" (click)="cargarDatos(true)">
+      <ion-icon name="refresh-outline"></ion-icon>
+      <span>Reintentar</span>
+    </button>
+  </div>
+
+  <!-- Lista de Platillos -->
+  <div class="dishes-list" *ngIf="!loadingMenu && !errorMessage">
+    <div
+      *ngFor="let p of platillosFiltrados"
+      class="dish-card"
+      [class.has-quantity]="getCantidadEnCart(p.id) > 0"
+    >
+      <div class="dish-main">
+        <div class="dish-text">
+          <h4 class="dish-name">{{ p.nombre }}</h4>
+          <p class="dish-desc">{{ p.descripcion }}</p>
+        </div>
+        <div class="dish-price-tag tabular-nums">
+          ${{ (+p.precio).toFixed(2) }}
+        </div>
+      </div>
+
+      <div class="dish-actions">
+        <button
+          type="button"
+          class="note-btn"
+          [class.has-notes]="getNotasEnCart(p.id)"
+          (click)="abrirModalNotas(p)"
+        >
+          <ion-icon name="create-outline"></ion-icon>
+          <span>{{ getNotasEnCart(p.id) ? getNotasEnCart(p.id) : 'Nota de cocina' }}</span>
+        </button>
+
+        <div class="stepper">
+          <button
+            *ngIf="getCantidadEnCart(p.id) > 0"
+            type="button"
+            class="step-btn minus"
+            (click)="quitarPlatillo(p.id)"
+            aria-label="Quitar"
+          >
+            −
+          </button>
+
+          <span *ngIf="getCantidadEnCart(p.id) > 0" class="qty-display tabular-nums">
+            {{ getCantidadEnCart(p.id) }}
+          </span>
+
+          <button
+            type="button"
+            class="step-btn plus"
+            (click)="agregarPlatillo(p)"
+            aria-label="Agregar"
+          >
+            +
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="platillosFiltrados.length === 0" class="empty-search">
+      <ion-icon name="search-outline"></ion-icon>
+      <p>No se encontraron platillos con "{{ searchTerm }}"</p>
+    </div>
+  </div>
+
+  <!-- Barra flotante del Carrito -->
+  <button
+    *ngIf="cartItems.length > 0"
+    type="button"
+    class="floating-cart-bar"
+    (click)="abrirResumenComanda()"
+  >
+    <div class="cart-summary">
+      <span class="items-count">{{ cartService.getItemCount() }} platillos · {{ totalComensales }} {{ totalComensales === 1 ? 'persona' : 'personas' }}</span>
+      <span class="total-price tabular-nums">${{ cartService.getTotal().toFixed(2) }}</span>
+    </div>
+
+    <div class="cart-action">
+      <span>Revisar</span>
+      <ion-icon name="arrow-forward-outline"></ion-icon>
+    </div>
+  </button>
+
+  <!-- Modal de Revisión agrupado por Persona -->
+  <ion-modal #reviewModal [isOpen]="isReviewModalOpen" (didDismiss)="isReviewModalOpen = false" [canDismiss]="true" [presentingElement]="undefined">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Revisar Comanda</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="reviewModal.dismiss()">
+              <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="modal-content">
+        <div class="modal-inner">
+          <div class="modal-header-card">
+            <div>
+              <div class="modal-eyebrow">Destino de la comanda · {{ totalComensales }} {{ totalComensales === 1 ? 'persona' : 'personas' }}</div>
+              <div class="modal-mesa-title">Mesa #{{ mesaSeleccionada?.numero }}</div>
+            </div>
+            <span class="live-kitchen-pill">
+              <ion-icon name="restaurant"></ion-icon>
+              Cocina en Vivo
+            </span>
+          </div>
+
+          <ng-container *ngFor="let num of listaComensales">
+            <div *ngIf="cartService.getItemsPorComensal(num).length > 0" class="person-group">
+              <div class="person-group-header">
+                <span class="person-group-title">
+                  <ion-icon name="person-outline"></ion-icon>
+                  Persona {{ num }}
+                </span>
+                <span class="person-group-subtotal tabular-nums">
+                  ${{ cartService.getTotalPorComensal(num).toFixed(2) }}
+                </span>
+              </div>
+
+              <div *ngFor="let item of cartService.getItemsPorComensal(num)" class="comanda-item">
+                <div class="item-row">
+                  <div class="item-name">
+                    <span class="item-qty tabular-nums">{{ item.cantidad }}×</span>
+                    {{ item.platillo.nombre }}
+                  </div>
+                  <div class="item-total tabular-nums">
+                    ${{ (+item.platillo.precio * item.cantidad).toFixed(2) }}
+                  </div>
+                </div>
+
+                <div *ngIf="item.notas" class="item-notes">
+                  <ion-icon name="document-text-outline"></ion-icon>
+                  <span>{{ item.notas }}</span>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+
+          <div class="subtotal-card">
+            <span>Subtotal de esta orden</span>
+            <strong class="tabular-nums">${{ cartService.getTotal().toFixed(2) }}</strong>
+          </div>
+
+          <div *ngIf="totalMesaPrevia > 0" class="accumulation-card">
+            <div class="acc-row">
+              <span>Consumo anterior ({{ ordenesMesaPrevias.length }} ord.)</span>
+              <span class="tabular-nums">${{ totalMesaPrevia.toFixed(2) }}</span>
+            </div>
+            <div class="acc-row highlight">
+              <span>Nueva orden adicional</span>
+              <span class="tabular-nums">+${{ cartService.getTotal().toFixed(2) }}</span>
+            </div>
+            <div class="acc-row total">
+              <span>Total proyectado de la mesa</span>
+              <span class="tabular-nums">${{ (totalMesaPrevia + cartService.getTotal()).toFixed(2) }}</span>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button
+              type="button"
+              class="send-kitchen-btn"
+              [disabled]="sendingOrder"
+              (click)="enviarComandaACocina()"
+            >
+              <ion-icon name="send-outline"></ion-icon>
+              <span>{{ sendingOrder ? 'Enviando…' : 'Enviar Comanda a Cocina' }}</span>
+            </button>
+
+            <button
+              type="button"
+              class="keep-adding-btn"
+              (click)="reviewModal.dismiss()"
+            >
+              Seguir agregando platillos
+            </button>
+          </div>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

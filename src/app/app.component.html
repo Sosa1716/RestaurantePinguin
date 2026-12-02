@@ -1,0 +1,10 @@
+<ion-app>
+  <!-- Pantalla de bienvenida oficial (PWA & APK) -->
+  <div *ngIf="splashVisible" class="app-splash" [class.hiding]="splashHiding" aria-hidden="true">
+    <div class="splash-logo-frame">
+      <img src="assets/logo-pinguin.jpg" alt="Antojería Pingüin" class="splash-logo" />
+    </div>
+  </div>
+
+  <ion-router-outlet></ion-router-outlet>
+</ion-app>

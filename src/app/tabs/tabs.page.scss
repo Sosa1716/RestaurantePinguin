@@ -1,0 +1,57 @@
+// Antojería Pingüin — Clean Light Tab Bar
+ion-tab-bar {
+  --background: #FFFFFF;
+  --border: 1px solid #E5E9EE;
+  border-top: 1px solid #E5E9EE;
+  box-shadow: 0 -4px 20px rgba(46, 60, 67, 0.06);
+  height: calc(60px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+ion-tab-button {
+  --color: #8A99A2;
+  --color-selected: #2E3C43;
+  --padding-top: 6px;
+  --padding-bottom: 6px;
+  border-radius: 12px;
+  transition: transform 120ms var(--spring-default), color 200ms ease;
+
+  &:active {
+    transform: scale(0.92);
+  }
+
+  &.tab-selected {
+    ion-icon {
+      color: #2879A8;
+      transform: translateY(-1px) scale(1.06);
+    }
+
+    ion-label {
+      color: #2E3C43;
+      font-weight: 800;
+    }
+  }
+
+  ion-icon {
+    font-size: 22px;
+    transition: transform 240ms var(--spring-bounce), color 200ms ease;
+  }
+
+  ion-label {
+    font-size: 11px;
+    letter-spacing: 0.01em;
+    margin-top: 2px;
+  }
+
+  ion-badge {
+    --background: #C24840;
+    --color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 6px;
+    border-radius: 10px;
+    box-shadow: 0 2px 6px rgba(194, 72, 64, 0.35);
+  }
+}

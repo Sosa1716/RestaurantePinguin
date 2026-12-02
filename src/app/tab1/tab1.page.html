@@ -1,0 +1,118 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start" class="ion-padding-start">
+      <img src="assets/logo-pinguin.jpg" alt="Pingüin" class="header-brand-logo" />
+    </ion-buttons>
+    <ion-title>Salón de Mesas</ion-title>
+    <ion-buttons slot="end">
+      <ion-button class="header-action-btn" (click)="cargarMesas()">
+        <ion-icon name="refresh-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <div class="salon-header">
+    <div class="stats-row">
+      <div class="stat-chip disponibles" (click)="filtro = 'disponibles'">
+        <span class="stat-dot green"></span>
+        <span class="stat-label">Libres</span>
+        <span class="stat-value tabular-nums">{{ totalDisponibles }}</span>
+      </div>
+      <div class="stat-chip ocupadas" (click)="filtro = 'ocupadas'">
+        <span class="stat-dot red"></span>
+        <span class="stat-label">Ocupadas</span>
+        <span class="stat-value tabular-nums">{{ totalOcupadas }}</span>
+      </div>
+    </div>
+
+    <ion-segment [(ngModel)]="filtro" mode="ios">
+      <ion-segment-button value="todas">
+        <ion-label>Todas ({{ mesas.length }})</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="disponibles">
+        <ion-label>Libres</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="ocupadas">
+        <ion-label>Ocupadas</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </div>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="cargarMesas($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar mesas..." refreshingSpinner="bubbles"></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- Skeletons -->
+  <div *ngIf="loading" class="mesas-grid">
+    <div *ngFor="let i of [1,2,3,4,5,6]" class="mesa-card skeleton-card">
+      <ion-skeleton-text [animated]="true" style="height: 36px; width: 36px; border-radius: 10px; margin-bottom: 14px;"></ion-skeleton-text>
+      <ion-skeleton-text [animated]="true" style="height: 20px; width: 65%; border-radius: 8px; margin-bottom: 6px;"></ion-skeleton-text>
+      <ion-skeleton-text [animated]="true" style="height: 14px; width: 45%; border-radius: 8px;"></ion-skeleton-text>
+    </div>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="errorMessage && !loading" class="empty-state">
+    <div class="empty-icon-wrap danger">
+      <ion-icon name="cloud-offline-outline"></ion-icon>
+    </div>
+    <h3>Error de Comunicación</h3>
+    <p>{{ errorMessage }}</p>
+    <button class="retry-btn" (click)="cargarMesas()">
+      <ion-icon name="refresh-outline"></ion-icon>
+      Reintentar Conexión
+    </button>
+  </div>
+
+  <!-- Cuadrícula de mesas -->
+  <div class="mesas-grid" *ngIf="!loading && !errorMessage">
+    <div
+      *ngFor="let m of mesasFiltradas"
+      class="mesa-card"
+      [ngClass]="m.estado"
+      (click)="onMesaClick(m)"
+    >
+      <div class="mesa-top">
+        <div class="mesa-icon-bg">
+          <ion-icon [name]="m.estado === 'disponible' ? 'restaurant-outline' : 'people'"></ion-icon>
+        </div>
+        <span class="badge-estado">
+          {{ m.estado === 'disponible' ? 'Libre' : 'Ocupada' }}
+        </span>
+      </div>
+
+      <div class="mesa-body">
+        <h4 class="mesa-num">Mesa {{ m.numero }}</h4>
+        <span class="mesa-capacidad">
+          <ion-icon name="person-outline"></ion-icon>
+          {{ m.capacidad }} comensales
+        </span>
+
+        <div *ngIf="m.estado === 'ocupada' && getOrdenesMesa(m.id).length > 0" class="mesa-consumo">
+          <span class="consumo-total tabular-nums">${{ getTotalMesa(m.id).toFixed(2) }}</span>
+          <span class="consumo-count">
+            {{ getOrdenesMesa(m.id).length }} {{ getOrdenesMesa(m.id).length === 1 ? 'ord.' : 'ords.' }}
+          </span>
+        </div>
+      </div>
+
+      <div
+        class="mesa-bottom"
+        [ngClass]="m.estado === 'disponible' ? 'action-libre' : 'action-ocupada'"
+      >
+        <span>{{ m.estado === 'disponible' ? 'Tomar comanda' : 'Ver opciones' }}</span>
+        <ion-icon name="chevron-forward-outline"></ion-icon>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="!loading && !errorMessage && mesasFiltradas.length === 0" class="empty-state">
+    <div class="empty-icon-wrap">
+      <ion-icon name="cafe-outline"></ion-icon>
+    </div>
+    <h3>Sin mesas</h3>
+    <p>No hay mesas para el filtro seleccionado.</p>
+  </div>
+</ion-content>

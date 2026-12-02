@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: antojeria-pinguin-pwa
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./www
+    pullRequestPreviewsEnabled: false
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+    headers:
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache, no-store, must-revalidate
+      - path: /ngsw-worker.js
+        name: Cache-Control
+        value: no-cache, no-store, must-revalidate
+      - path: /ngsw.json
+        name: Cache-Control
+        value: no-cache, no-store, must-revalidate
+      - path: /manifest.webmanifest
+        name: Cache-Control
+        value: no-cache, no-store, must-revalidate
+      - path: /manifest.webmanifest
+        name: Content-Type
+        value: application/manifest+json
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+

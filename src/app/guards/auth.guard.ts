@@ -1,0 +1,17 @@
+import { Injectable } from '@angular/core';
+import { CanActivate, Router, UrlTree } from '@angular/router';
+import { ApiService } from '../services/api.service';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class AuthGuard implements CanActivate {
+  constructor(private apiService: ApiService, private router: Router) {}
+
+  canActivate(): boolean | UrlTree {
+    if (this.apiService.isAuth()) {
+      return true;
+    }
+    return this.router.parseUrl('/login');
+  }
+}

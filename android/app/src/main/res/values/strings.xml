@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Antojería Pingüin</string>
+    <string name="title_activity_main">Antojería Pingüin</string>
+    <string name="package_name">com.antojeriapinguin.app</string>
+    <string name="custom_url_scheme">com.antojeriapinguin.app</string>
+</resources>

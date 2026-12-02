@@ -1,0 +1,155 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start" class="ion-padding-start">
+      <img src="assets/logo-pinguin.jpg" alt="Pingüin" class="header-brand-logo" />
+    </ion-buttons>
+    <ion-title>Monitor de Cocina</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cargarOrdenes()">
+        <ion-icon name="refresh-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <!-- Barra de Sincronización en Vivo -->
+  <div class="sync-header">
+    <div class="live-pill">
+      <span class="pulse"></span>
+      <span>En vivo · Cocina</span>
+    </div>
+    <span class="sync-time">{{ ultimoSync ? 'Sync: ' + ultimoSync : 'Conectando…' }}</span>
+  </div>
+
+  <!-- Contadores de Estado -->
+  <div class="counters-row">
+    <div class="counter-box listo" (click)="filtro = 'listas'">
+      <span class="count tabular-nums">{{ countListasParaServir }}</span>
+      <span class="label">Listas</span>
+    </div>
+    <div class="counter-box preparando" (click)="filtro = 'activas'">
+      <span class="count tabular-nums">{{ countEnPreparacion }}</span>
+      <span class="label">En Cocina</span>
+    </div>
+    <div class="counter-box pendiente" (click)="filtro = 'activas'">
+      <span class="count tabular-nums">{{ countPendientes }}</span>
+      <span class="label">En Espera</span>
+    </div>
+  </div>
+
+  <!-- Segmentos de Filtro -->
+  <div class="segment-wrap">
+    <ion-segment [(ngModel)]="filtro" mode="ios">
+      <ion-segment-button value="activas">
+        <ion-label>En Curso ({{ countPendientes + countEnPreparacion + countListasParaServir }})</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="listas">
+        <ion-label>Listas ({{ countListasParaServir }})</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="entregadas">
+        <ion-label>Entregadas</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="todas">
+        <ion-label>Todas</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </div>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="cargarOrdenes($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar órdenes..." refreshingSpinner="bubbles"></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- Skeletons -->
+  <div *ngIf="loading" class="orders-list">
+    <div *ngFor="let i of [1,2,3]" class="order-card skeleton-order">
+      <ion-skeleton-text [animated]="true" style="height: 20px; width: 55%; border-radius: 8px; margin-bottom: 10px;"></ion-skeleton-text>
+      <ion-skeleton-text [animated]="true" style="height: 15px; width: 85%; border-radius: 6px; margin-bottom: 6px;"></ion-skeleton-text>
+      <ion-skeleton-text [animated]="true" style="height: 15px; width: 65%; border-radius: 6px;"></ion-skeleton-text>
+    </div>
+  </div>
+
+  <!-- Error de conexión en Cocina -->
+  <div *ngIf="errorMessage && !loading" class="empty-orders">
+    <div class="empty-icon-wrap">
+      <ion-icon name="cloud-offline-outline" color="danger"></ion-icon>
+    </div>
+    <h3>Error de Conexión</h3>
+    <p>{{ errorMessage }}</p>
+    <button type="button" class="btn-entregar" style="max-width: 200px; margin: 16px auto 0;" (click)="cargarOrdenes()">
+      <ion-icon name="refresh-outline"></ion-icon>
+      <span>Reintentar</span>
+    </button>
+  </div>
+
+  <!-- Lista de Órdenes -->
+  <div class="orders-list" *ngIf="!loading && !errorMessage">
+    <div
+      *ngFor="let o of ordenesFiltradas"
+      class="order-card"
+      [ngClass]="o.estado"
+    >
+      <div class="card-top">
+        <div class="order-id-group">
+          <span class="order-id tabular-nums">Orden #{{ o.id }}</span>
+          <span class="mesa-tag">Mesa #{{ o.mesa?.numero }}</span>
+        </div>
+
+        <span class="status-badge-chip" [ngClass]="o.estado">
+          <span *ngIf="o.estado === 'pendiente'">Pendiente</span>
+          <span *ngIf="o.estado === 'preparando'">En Preparación</span>
+          <span *ngIf="o.estado === 'listo'">Listo para Servir</span>
+          <span *ngIf="o.estado === 'entregado'">Entregado</span>
+          <span *ngIf="o.estado === 'cancelada'">Cancelada</span>
+        </span>
+      </div>
+
+      <!-- Detalle de Platillos y Notas -->
+      <div class="items-table">
+        <div *ngFor="let det of o.detalles" class="item-row">
+          <div class="item-header">
+            <span class="dish-name">
+              <span class="dish-qty tabular-nums">{{ det.cantidad }}×</span>
+              {{ det.platillo?.nombre || 'Platillo' }}
+            </span>
+            <span class="item-price tabular-nums">
+              ${{ (+det.precio * det.cantidad).toFixed(2) }}
+            </span>
+          </div>
+
+          <div *ngIf="det.notas" class="item-notes">
+            <ion-icon name="document-text-outline"></ion-icon>
+            <span>{{ det.notas }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-footer">
+        <span class="total-text">
+          Total: <strong class="tabular-nums">${{ (+o.total).toFixed(2) }}</strong>
+        </span>
+        <span class="waiter-text">
+          {{ o.user?.nombre || 'Mesero' }}
+        </span>
+      </div>
+
+      <button
+        *ngIf="o.estado === 'listo'"
+        type="button"
+        class="btn-entregar"
+        (click)="marcarComoEntregado(o)"
+      >
+        <ion-icon name="checkmark-done-outline"></ion-icon>
+        <span>Entregar a Mesa #{{ o.mesa?.numero }}</span>
+      </button>
+    </div>
+
+    <div *ngIf="ordenesFiltradas.length === 0" class="empty-orders">
+      <div class="empty-icon-wrap">
+        <ion-icon name="restaurant-outline"></ion-icon>
+      </div>
+      <h3>Sin órdenes aquí</h3>
+      <p>No hay órdenes para el filtro seleccionado.</p>
+    </div>
+  </div>
+</ion-content>
